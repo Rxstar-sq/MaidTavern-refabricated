@@ -1,8 +1,9 @@
 package com.winexp.maidtavern.util;
-
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.MaidPathFindingBFS;
 import com.github.tartaricacid.touhoulittlemaid.init.InitEntities;
+import com.github.ysbbbbbb.kaleidoscopetavern.block.brew.BarrelBlock;
+import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.BarrelBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
@@ -51,10 +52,30 @@ public class MaidUtil {
     public static boolean isStorageValid(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (level.getBlockEntity(pos) instanceof Container) {
-            if (!state.is(Blocks.BARREL)
-                    && !state.is(Blocks.CHEST)) return false;
-            return !state.is(Blocks.CHEST) || ChestBlock.getContainer((ChestBlock) state.getBlock(), state, level, pos, false) != null;
+            // 原版：箱子 / 木桶
+            if (state.is(Blocks.BARREL) || state.is(Blocks.CHEST)) {
+                return !state.is(Blocks.CHEST) || ChestBlock.getContainer((ChestBlock) state.getBlock(), state, level, pos, false) != null;
+            }
+            // Expanded Storage 兼容：expandedstorage 命名空间的容器（大型箱/金属桶/礼盒等）
+            if (state.getBlock().builtInRegistryHolder().key().location().getNamespace().equals("expandedstorage")) {
+                return true;
+            }
+            return false;
         }
         return false;
+    }
+
+    /**
+     * 获取酒桶方块实体。正常情况下走 BarrelBlock.getBarrelEntity（依赖 getBlockState）。
+     * 兜底：某些环境（c2me/存档格式问题）下 getBlockState 可能读不到酒桶方块，
+     * 但方块实体（BE）仍存在于区块中——此时直接取 BE。
+     */
+    public static BarrelBlockEntity getBarrelEntity(Level level, BlockPos pos, BlockState state) {
+        BarrelBlockEntity barrel = BarrelBlock.getBarrelEntity(level, pos, state);
+        if (barrel != null) return barrel;
+        if (level.getBlockEntity(pos) instanceof BarrelBlockEntity be) {
+            return be;
+        }
+        return null;
     }
 }

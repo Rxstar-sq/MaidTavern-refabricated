@@ -1,4 +1,4 @@
-package com.winexp.maidtavern.client.mixin;
+package com.winexp.maidtavern.mixin.client;
 
 import com.winexp.maidtavern.item.MouseScrollingItem;
 import net.minecraft.client.Minecraft;

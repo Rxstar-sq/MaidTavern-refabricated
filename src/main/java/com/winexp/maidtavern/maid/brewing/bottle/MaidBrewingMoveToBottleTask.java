@@ -45,6 +45,13 @@ public class MaidBrewingMoveToBottleTask extends MaidSurroundingMoveTask {
     }
 
     @Override
+    protected boolean canStillUse(ServerLevel level, EntityMaid maid, long gameTime) {
+        // 只在 BOTTLE 工作存在时保持运行；取完酒（work 结束）立即释放，
+        // 避免搜索失败/工作结束后还挂着占用 brain，阻塞酿酒任务
+        return MaidBrewingStateManager.isSameWorkType(maid, BrewingWorkTypes.BOTTLE);
+    }
+
+    @Override
     protected boolean shouldMoveTo(ServerLevel level, EntityMaid maid, BlockPos pos) {
         if (!task.isBottleValid(maid, pos) && !task.shouldPlaceBottle(maid, pos)) return false;
         return !MaidUtil.isTargetOccupied(maid, pos);

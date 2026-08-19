@@ -70,7 +70,9 @@ public class MaidBrewingMoveToStorageTask extends MaidSurroundingMoveTask {
 
         searchForDestination(level, maid);
         var targetPos = brain.getMemory(InitEntities.TARGET_POS).orElse(null);
-        if (targetPos == null) return;
+        if (targetPos == null) {
+            return;
+        }
         MaidBrewingStateManager.startWork(maid, new BrewingWork(BrewingWorkTypes.STORAGE, targetPos.currentBlockPosition(), movementSpeed, closeEnoughDist));
         if (selectedEntry != null) {
             brain.setMemory(MaidTavernEntities.BREWING_SESSION, BrewingSession.create(selectedEntry, selectedBarrelPos));
@@ -112,7 +114,7 @@ public class MaidBrewingMoveToStorageTask extends MaidSurroundingMoveTask {
                     BrewingSession session = maid1.getBrain().getMemory(MaidTavernEntities.BREWING_SESSION).orElse(null);
                     return session == null ? null : session.barrelPos().orElse(null);
                 })) continue;
-                if (!task.isBarrelValid(maid, BarrelBlock.getBarrelEntity(level, barrelPos, barrelState))
+                if (!task.isBarrelValid(maid, MaidUtil.getBarrelEntity(level, barrelPos, barrelState))
                         || !MaidUtil.checkSurroundingPathReach(pathFinding, barrelPos.above(2), MaidBrewingMoveToBarrelTask.MOVE_RANGE)) continue;
                 selectedBarrelPos = barrelPos;
                 valid = true;

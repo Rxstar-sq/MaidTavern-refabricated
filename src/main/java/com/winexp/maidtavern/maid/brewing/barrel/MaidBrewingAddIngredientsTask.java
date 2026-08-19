@@ -8,6 +8,7 @@ import com.google.common.collect.ImmutableMap;
 import com.winexp.maidtavern.entity.MaidTavernEntities;
 import com.winexp.maidtavern.maid.brewing.*;
 import com.winexp.maidtavern.util.ItemHandlerUtil;
+import com.winexp.maidtavern.util.MaidUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -50,7 +51,7 @@ public class MaidBrewingAddIngredientsTask extends Behavior<EntityMaid> {
             return false;
         }
         BlockState state = level.getBlockState(pos);
-        IBarrel barrel = BarrelBlock.getBarrelEntity(level, pos, state);
+        IBarrel barrel = MaidUtil.getBarrelEntity(level, pos, state);
         if (!task.isBarrelValid(maid, barrel) || !task.hasIngredients(maid, session.entry().recipeId())) {
             stop(maid);
             return false;
@@ -66,7 +67,7 @@ public class MaidBrewingAddIngredientsTask extends Behavior<EntityMaid> {
         BlockPos pos = session.barrelPos().orElse(null);
         if (pos == null) return false;
         BlockState state = level.getBlockState(pos);
-        IBarrel barrel = BarrelBlock.getBarrelEntity(level, pos, state);
+        IBarrel barrel = MaidUtil.getBarrelEntity(level, pos, state);
         return task.isBarrelValid(maid, barrel) && task.hasIngredients(maid, session.entry().recipeId());
     }
 
@@ -75,7 +76,7 @@ public class MaidBrewingAddIngredientsTask extends Behavior<EntityMaid> {
         BrewingSession session = getSession(maid);
         BlockPos pos = session.barrelPos().get();
         BlockState state = level.getBlockState(pos);
-        IBarrel barrel = BarrelBlock.getBarrelEntity(level, pos, state);
+        IBarrel barrel = MaidUtil.getBarrelEntity(level, pos, state);
 
         if (--cooldown > 0) return;
         BarrelRecipe recipe = session.entry().getRecipe(maid.level().getRecipeManager());

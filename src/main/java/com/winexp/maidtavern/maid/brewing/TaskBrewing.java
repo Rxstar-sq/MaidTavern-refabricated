@@ -15,6 +15,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
 import com.google.common.collect.Lists;
 import com.mojang.datafixers.util.Pair;
 import com.winexp.maidtavern.MaidTavern;
+import com.winexp.maidtavern.config.MaidTavernConfig;
 import com.winexp.maidtavern.entity.MaidTavernEntities;
 import com.winexp.maidtavern.maid.brewing.barrel.MaidBrewingAddIngredientsTask;
 import com.winexp.maidtavern.maid.brewing.barrel.MaidBrewingMoveToBarrelTask;
@@ -27,6 +28,7 @@ import com.winexp.maidtavern.maid.brewing.storage.MaidBrewingStorageOperationTas
 import com.winexp.maidtavern.maid.task.IMaidTaskExt;
 import com.winexp.maidtavern.tag.MaidTavernItemTags;
 import com.winexp.maidtavern.util.ItemHandlerUtil;
+import com.winexp.maidtavern.util.MaidUtil;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import net.minecraft.advancements.critereon.MinMaxBounds;
@@ -74,11 +76,13 @@ public class TaskBrewing implements IBrewingTask, IMaidTaskExt {
                 Pair.of(Integer.MIN_VALUE, new MaidBrewingPreTickTask()),
                 Pair.of(5, new MaidBrewingMoveToStorageTask(this, 0.45f, 4, 3, 20)),
                 Pair.of(5, new MaidBrewingStorageOperationTask(this)),
-                Pair.of(5, new MaidBrewingMoveToBarrelTask(this, 0.45f, 4, 2.5, 20)),
-                Pair.of(5, new MaidBrewingAddIngredientsTask(this, 20)),
+                // 取酒任务排在酿酒任务前面：酒桶酿完必须先取完酒（酒桶自动重置），
+                // 否则材料充足时 MoveToBarrelTask 会一直抢占，导致取酒永远没机会而死锁
                 Pair.of(5, new MaidBrewingMoveToBottleTask(this, 0.45f, 4, 2, 20)),
                 Pair.of(5, new MaidBrewingPlaceBottleTask(this)),
-                Pair.of(5, new MaidBrewingTakeBottleTask(this))
+                Pair.of(5, new MaidBrewingTakeBottleTask(this)),
+                Pair.of(5, new MaidBrewingMoveToBarrelTask(this, 0.45f, 4, 2.5, 20)),
+                Pair.of(5, new MaidBrewingAddIngredientsTask(this, 20))
         );
     }
 
@@ -99,7 +103,7 @@ public class TaskBrewing implements IBrewingTask, IMaidTaskExt {
 
     @Override
     public boolean enableDrinking(EntityMaid maid) {
-        return true;
+        return MaidTavernConfig.get().enable_drinking;
     }
 
     @Override
@@ -123,8 +127,10 @@ public class TaskBrewing implements IBrewingTask, IMaidTaskExt {
         IItemHandler maidInv = maid.getAvailableInv(true);
         if (recipe == null) return false;
         if (session == null || !session.stage().isFluidsPlaced()) {
-            if (!ItemHandlerUtil.matchesCount(maidInv, stack ->
-                    stack.is(recipe.fluid().getBucket()), MinMaxBounds.Ints.atLeast(4))) return false;
+            int fluidCount = ItemHandlerUtil.countItems(maidInv, stack -> stack.is(recipe.fluid().getBucket()));
+            if (fluidCount < 4) {
+                return false;
+            }
         }
         if (session == null || !session.stage().isIngredientsPlaced()) {
             ingredient:
@@ -132,10 +138,12 @@ public class TaskBrewing implements IBrewingTask, IMaidTaskExt {
                 if (ingredient.isEmpty()) continue;
                 for (ItemStack ingredientStack : ingredient.getItems()) {
                     if (ingredientStack.isEmpty()) continue;
-                    if (ItemHandlerUtil.matchesCount(maidInv, stack ->
-                            ItemStack.isSameItemSameComponents(stack, ingredientStack), MinMaxBounds.Ints.atLeast(16))) {
+                    int count = ItemHandlerUtil.countItems(maidInv, stack ->
+                            ItemStack.isSameItemSameComponents(stack, ingredientStack));
+                    if (count >= 16) {
                         continue ingredient;
                     }
+                    return false;
                 }
                 return false;
             }
@@ -148,7 +156,9 @@ public class TaskBrewing implements IBrewingTask, IMaidTaskExt {
         BrewingList brewingList = maid.getBrain().getMemory(MaidTavernEntities.BREWING_LIST).orElse(null);
         if (brewingList == null) return false;
         if (!ItemHandlerUtil.contains(maid.getAvailableInv(true), stack ->
-                stack.is(ModItems.EMPTY_BOTTLE))) return true;
+                stack.is(ModItems.EMPTY_BOTTLE))) {
+            return true;
+        }
         for (BrewingList.Entry entry : brewingList.getEntries()) {
             ResourceLocation recipeId = entry.recipeId();
             if (hasIngredients(maid, recipeId)) {
@@ -292,7 +302,7 @@ public class TaskBrewing implements IBrewingTask, IMaidTaskExt {
         BlockPos sourcePos = pos.above().relative(tapFacing.getOpposite());
         BlockState sourceState = maid.level().getBlockState(sourcePos);
         if (!TapBehaviorManager.contains(sourceState)) return false;
-        IBarrel barrel = BarrelBlock.getBarrelEntity(maid.level(), sourcePos, sourceState);
+        IBarrel barrel = MaidUtil.getBarrelEntity(maid.level(), sourcePos, sourceState);
         if (barrel == null || barrel.getRecipeId() == null) return false;
         for (BrewingList.Entry entry : brewingList.getEntries()) {
             ResourceLocation recipeId = entry.recipeId();

@@ -1,6 +1,7 @@
 package com.winexp.maidtavern;
 
 import com.mojang.logging.LogUtils;
+import com.winexp.maidtavern.config.MaidTavernConfig;
 import com.winexp.maidtavern.entity.MaidTavernEntities;
 import com.winexp.maidtavern.event.ModifyCreativeModeTabs;
 import com.winexp.maidtavern.event.OnInteractMaid;
@@ -17,6 +18,7 @@ public class MaidTavern implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        MaidTavernConfig.load();
         MaidTavernItems.register();
         MaidTavernEntities.register();
         RegisterCommands.register();
