@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "maidtavern:brewing_list"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "maidtavern:brewing_list"
+  }
+}
